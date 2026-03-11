@@ -1,0 +1,695 @@
+Undead Onslaught: Armory Expansion
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Undead Onslaught</title>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --primary-red: #8b0000;
+            --accent-red: #ff3131;
+            --ui-text: #e0e0e0;
+            --xp-color: #3498db;
+            --money-color: #2ecc71;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+
+            background: #111;
+            display: block;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 10;
+            color: var(--ui-text);
+
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3rem;
+            color: var(--accent-red);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px var(--primary-red);
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            background: linear-gradient(145deg, var(--primary-red), #4d0000);
+            color: white;
+            border: none;
+            border-radius: 5px;
+
+            cursor: pointer;
+            margin-top: 15px;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(139, 0, 0, 0.4);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 49, 49, 0.4);
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 5;
+            pointer-events: none;
+
+            width: 250px;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-left: 4px solid var(--accent-red);
+            margin-bottom: 5px;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .money-stat { border-left-color: var(--money-color); color: var(--money-color); }
+
+        #xp-container {
+            width: 100%;
+            height: 10px;
+
+            background: #333;
+            margin-top: 5px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        #xp-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--xp-color);
+            transition: width 0.3s ease;
+        }
+
+        /* Shop Styles */
+        #shop-overlay {
+            z-index: 25;
+        }
+
+        .shop-grid {
+
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+            max-width: 800px;
+        }
+
+        .shop-item {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #333;
+            transition: border-color 0.3s;
+        }
+
+        .shop-item:hover { border-color: var(--xp-color); }
+
+        .item-price { color: var(--money-color); font-weight: bold; margin: 10px 0; }
+
+
+        #level-up-toast, #power-up-toast {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #f1c40f;
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+            z-index: 20;
+        }
+
+        #shop-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+
+            z-index: 30;
+            pointer-events: auto;
+        }
+
+        /* Mobile Controls */
+        #mobile-controls {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            display: none;
+            justify-content: space-between;
+            padding: 0 40px;
+            box-sizing: border-box;
+            z-index: 15;
+        }
+
+        .joystick-area {
+            width: 120px;
+            height: 120px;
+
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .joystick-knob {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            position: absolute;
+            top: 35px;
+            left: 35px;
+        }
+
+        #fire-btn {
+            width: 100px;
+            height: 100px;
+            background: rgba(139, 0, 0, 0.5);
+
+            border: 3px solid var(--accent-red);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 768px) {
+            #mobile-controls { display: flex; }
+            h1 { font-size: 2rem; }
+            .shop-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+
+<div id="game-container">
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+        <div class="stat-box">LEVEL: <span id="level-val">1</span></div>
+        <div id="xp-container"><div id="xp-bar"></div></div>
+        <div class="stat-box money-stat">CASH: $<span id="money-val">500</span></div>
+        <div class="stat-box">SCORE: <span id="score-val">0</span></div>
+    </div>
+
+    <button id="shop-btn" class="btn hidden" onclick="toggleShop()">SHOP (P)</button>
+
+    <!-- Shop Overlay -->
+    <div id="shop-overlay" class="overlay hidden">
+        <h1>SODA SHOP</h1>
+        <p>Permanent Upgrades</p>
+        <div class="shop-grid">
+            <div class="shop-item">
+                <h3>Speed Soda</h3>
+                <p>+15% Speed</p>
+
+                <div class="item-price">$250</div>
+                <button class="btn" onclick="buyUpgrade('speed')">BUY</button>
+            </div>
+            <div class="shop-item">
+                <h3>Fire Soda</h3>
+                <p>Fire Rate Up</p>
+                <div class="item-price">$400</div>
+                <button class="btn" onclick="buyUpgrade('fire')">BUY</button>
+            </div>
+            <div class="shop-item">
+                <h3>Shield Soda</h3>
+                <p>Regen Shield</p>
+                <div class="item-price">$600</div>
+                <button class="btn" onclick="buyUpgrade('shield')">BUY</button>
+            </div>
+        </div>
+        <button class="btn" style="margin-top: 40px; background: #444;" onclick="toggleShop()">CLOSE</button>
+    </div>
+
+
+    <!-- Notifications -->
+    <div id="level-up-toast">LEVEL UP!</div>
+    <div id="power-up-toast">UPGRADE PURCHASED!</div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+        <h1>Undead Onslaught</h1>
+        <p>You start with $500. Find the Armory.</p>
+        <p style="font-size: 0.9rem; color: #888;">WASD to Move | P to Shop | Touch Doors to Buy</p>
+        <button class="btn" onclick="startGame()">Start Survival</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-screen" class="overlay hidden">
+        <h1 style="color: #ff0000;">YOU DIED</h1>
+        <p>The horde was too strong.</p>
+        <div id="final-stats" style="margin: 15px 0; font-size: 1.2rem;"></div>
+        <button class="btn" onclick="startGame()">Try Again</button>
+    </div>
+
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Mobile Controls -->
+    <div id="mobile-controls">
+        <div class="joystick-area" id="joy-area">
+            <div class="joystick-knob" id="joy-knob"></div>
+        </div>
+        <div id="fire-btn">FIRE</div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreVal = document.getElementById('score-val');
+    const levelVal = document.getElementById('level-val');
+    const moneyVal = document.getElementById('money-val');
+    const xpBar = document.getElementById('xp-bar');
+    const startScreen = document.getElementById('start-screen');
+
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const shopOverlay = document.getElementById('shop-overlay');
+    const shopBtn = document.getElementById('shop-btn');
+    const levelUpToast = document.getElementById('level-up-toast');
+    const powerUpToast = document.getElementById('power-up-toast');
+    const hud = document.getElementById('hud');
+    const finalStats = document.getElementById('final-stats');
+
+    // Game State
+    let animationId;
+    let score = 0, kills = 0, money = 500;
+    let isGameOver = false, isShopOpen = false;
+    let frameCount = 0;
+
+    // Entities
+    let player;
+    let projectiles = [], enemies = [], particles = [], walls = [], doors = [], pickups = [];
+
+    // Inputs
+
+    const keys = {};
+    const mouse = { x: 0, y: 0 };
+    let isMouseDown = false;
+    let joyActive = false, joyMove = { x: 0, y: 0 };
+
+    class Wall {
+        constructor(x, y, w, h, color = '#333') {
+            this.x = x; this.y = y; this.w = w; this.h = h; this.color = color;
+        }
+        draw() {
+            ctx.fillStyle = this.color;
+            ctx.fillRect(this.x, this.y, this.w, this.h);
+            ctx.strokeStyle = '#444';
+            ctx.strokeRect(this.x, this.y, this.w, this.h);
+        }
+    }
+
+    class Door extends Wall {
+        constructor(x, y, w, h, cost, label = "") {
+
+            super(x, y, w, h, '#f1c40f');
+            this.cost = cost;
+            this.label = label;
+            this.isOpen = false;
+        }
+        draw() {
+            if (this.isOpen) return;
+            super.draw();
+            ctx.fillStyle = 'black';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(this.label, this.x + this.w/2, this.y + this.h/2 - 5);
+            ctx.fillText(`$${this.cost}`, this.x + this.w/2, this.y + this.h/2 + 10);
+        }
+    }
+
+    class Pickup {
+        constructor(x, y, type) {
+            this.x = x; this.y = y; this.type = type; this.radius = 15;
+
+            this.pulse = 0;
+        }
+        draw() {
+            this.pulse += 0.05;
+            const s = Math.sin(this.pulse) * 5;
+            ctx.save();
+            ctx.shadowBlur = 15 + s;
+            ctx.shadowColor = '#e67e22';
+            ctx.fillStyle = '#e67e22';
+            ctx.beginPath();
+            ctx.rect(this.x - 10, this.y - 10, 20, 20);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText("GUN", this.x, this.y + 5);
+
+            ctx.restore();
+        }
+    }
+
+    class Player {
+        constructor(x, y) {
+            this.x = x; this.y = y; this.radius = 16;
+            this.color = '#3498db'; this.speed = 4; this.angle = 0;
+            this.level = 1; this.xp = 0; this.xpNext = 100; this.fireRate = 14; 
+            this.hasShield = false; this.shieldReady = true; this.shieldTimer = 0;
+            this.weapon = 'pistol';
+        }
+        draw() {
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(this.angle);
+            if (this.hasShield && this.shieldReady) {
+                ctx.beginPath(); ctx.arc(0, 0, this.radius + 8, 0, Math.PI * 2);
+                ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 2; ctx.stroke();
+
+            }
+            ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color; ctx.fill(); ctx.strokeStyle = '#2980b9'; ctx.stroke();
+            ctx.fillStyle = '#333'; 
+            if(this.weapon === 'shotgun') {
+                ctx.fillRect(12, -6, 20, 12); // Bigger gun
+            } else {
+                ctx.fillRect(12, -4, 15, 8);
+            }
+            ctx.restore();
+        }
+        update() {
+            if (isShopOpen) return;
+            if (this.hasShield && !this.shieldReady) {
+                this.shieldTimer++;
+                if (this.shieldTimer >= 600) { this.shieldReady = true; this.shieldTimer = 0; }
+            }
+            let dx = 0, dy = 0;
+            if (keys['w'] || keys['ArrowUp']) dy -= 1;
+
+            if (keys['s'] || keys['ArrowDown']) dy += 1;
+            if (keys['a'] || keys['ArrowLeft']) dx -= 1;
+            if (keys['d'] || keys['ArrowRight']) dx += 1;
+            if (joyActive) { dx = joyMove.x; dy = joyMove.y; }
+
+            if (dx !== 0 || dy !== 0) {
+                const mag = Math.sqrt(dx * dx + dy * dy);
+                const moveX = (dx / mag) * this.speed;
+                const moveY = (dy / mag) * this.speed;
+                if (!checkCollision(this.x + moveX, this.y, this.radius)) this.x += moveX;
+                if (!checkCollision(this.x, this.y + moveY, this.radius)) this.y += moveY;
+            }
+            this.angle = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+            
+            // Check doors
+            doors.forEach((door, index) => {
+                if (!door.isOpen) {
+                    const dist = Math.hypot(this.x - (door.x + door.w/2), this.y - (door.y + door.h/2));
+                    if (dist < 60 && money >= door.cost) {
+
+                        money -= door.cost;
+                        door.isOpen = true;
+                        updateHUD();
+                        createExplosion(door.x + door.w/2, door.y + door.h/2, '#f1c40f');
+                    }
+                }
+            });
+
+            // Check pickups
+            pickups.forEach((p, i) => {
+                const dist = Math.hypot(this.x - p.x, this.y - p.y);
+                if (dist < this.radius + p.radius) {
+                    this.weapon = 'shotgun';
+                    showPowerToast("SHOTGUN ACQUIRED!");
+                    createExplosion(p.x, p.y, '#e67e22');
+                    pickups.splice(i, 1);
+                }
+            });
+        }
+
+        gainXP(amount) {
+            this.xp += amount;
+            if (this.xp >= this.xpNext) {
+                this.level++; this.xp -= this.xpNext; this.xpNext = Math.floor(this.xpNext * 1.4);
+                money += 50; levelUpToast.style.opacity = '1';
+                setTimeout(() => levelUpToast.style.opacity = '0', 1500);
+                createExplosion(this.x, this.y, '#f1c40f');
+            }
+            updateHUD();
+        }
+    }
+
+    function checkCollision(nx, ny, r) {
+        if (nx - r < 0 || nx + r > canvas.width || ny - r < 0 || ny + r > canvas.height) return true;
+        for (let wall of walls) {
+            if (nx + r > wall.x && nx - r < wall.x + wall.w && ny + r > wall.y && ny - r < wall.y + wall.h) return true;
+        }
+        for (let door of doors) {
+            if (!door.isOpen && nx + r > door.x && nx - r < door.x + door.w && ny + r > door.y && ny - r < door.y + door.h) return true;
+
+        }
+        return false;
+    }
+
+    class Projectile {
+        constructor(x, y, angle) {
+            this.x = x; this.y = y; this.radius = 3; this.speed = 10;
+            this.vx = Math.cos(angle) * this.speed; this.vy = Math.sin(angle) * this.speed;
+        }
+        draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2); ctx.fillStyle = '#f1c40f'; ctx.fill(); }
+        update() { this.x += this.vx; this.y += this.vy; }
+    }
+
+    class Enemy {
+        constructor(x, y) {
+            this.x = x; this.y = y; this.radius = 16; this.speed = 1.4 + (kills / 80);
+        }
+        draw() {
+            ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2); ctx.fillStyle = '#27ae60'; ctx.fill();
+
+        }
+        update() {
+            const angle = Math.atan2(player.y - this.y, player.x - this.x);
+            const moveX = Math.cos(angle) * this.speed;
+            const moveY = Math.sin(angle) * this.speed;
+            if (!checkCollision(this.x + moveX, this.y, this.radius)) this.x += moveX;
+            if (!checkCollision(this.x, this.y + moveY, this.radius)) this.y += moveY;
+        }
+    }
+
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x; this.y = y; this.color = color; this.radius = Math.random() * 3;
+            this.vx = (Math.random()-0.5)*6; this.vy = (Math.random()-0.5)*6; this.alpha = 1;
+        }
+        draw() { ctx.save(); ctx.globalAlpha = this.alpha; ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2); ctx.fillStyle = this.color; ctx.fill(); ctx.restore(); }
+        update() { this.x += this.vx; this.y += this.vy; this.alpha -= 0.02; }
+    }
+
+
+    function createExplosion(x, y, color) { for(let i=0; i<10; i++) particles.push(new Particle(x, y, color)); }
+
+    function buildMap() {
+        walls = []; doors = []; pickups = [];
+        const cw = canvas.width, ch = canvas.height;
+        const midX = cw/2, midY = ch/2;
+        
+        // START ROOM
+        walls.push(new Wall(midX-200, midY-200, 400, 10)); // Top
+        walls.push(new Wall(midX-200, midY+190, 400, 10)); // Bottom
+        walls.push(new Wall(midX-200, midY-200, 10, 400)); // Left
+        walls.push(new Wall(midX+190, midY-200, 10, 400)); // Right
+
+        // ARMORY ROOM (Left of start)
+        const armX = midX-500, armY = midY-100, armW = 300, armH = 200;
+        walls.push(new Wall(armX, armY, armW, 10)); // Top
+        walls.push(new Wall(armX, armY+armH-10, armW, 10)); // Bottom
+        walls.push(new Wall(armX, armY, 10, armH)); // Left
+        // Right wall of Armory is part of Start Room Left wall
+
+
+        // Doors
+        doors.push(new Door(midX-25, midY-205, 50, 20, 500, "NORTH")); 
+        doors.push(new Door(midX-25, midY+185, 50, 20, 750, "SOUTH")); 
+        doors.push(new Door(midX-205, midY-25, 20, 50, 500, "ARMORY"));
+
+        // Armory Weapon Pickup
+        pickups.push(new Pickup(armX + 150, armY + 100, 'shotgun'));
+    }
+
+    function init() {
+        resize();
+        buildMap();
+        player = new Player(canvas.width/2, canvas.height/2);
+        projectiles = []; enemies = []; particles = [];
+        score = 0; kills = 0; money = 500; frameCount = 0; isGameOver = false; isShopOpen = false;
+        updateHUD();
+    }
+
+    function updateHUD() {
+
+        scoreVal.innerText = score; moneyVal.innerText = money; levelVal.innerText = player.level;
+        xpBar.style.width = `${(player.xp/player.xpNext)*100}%`;
+    }
+
+    function resize() {
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        if(player) buildMap();
+    }
+
+    function spawnEnemy() {
+        if (isShopOpen) return;
+        let x, y;
+        const side = Math.floor(Math.random() * 4);
+        if (side === 0) { x = Math.random() * canvas.width; y = -30; }
+        else if (side === 1) { x = Math.random() * canvas.width; y = canvas.height + 30; }
+        else if (side === 2) { x = -30; y = Math.random() * canvas.height; }
+        else { x = canvas.width + 30; y = Math.random() * canvas.height; }
+        enemies.push(new Enemy(x, y));
+    }
+
+
+    function animate() {
+        if (isGameOver) return;
+        animationId = requestAnimationFrame(animate);
+        if (!isShopOpen) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            frameCount++;
+            walls.forEach(w => w.draw());
+            doors.forEach(d => d.draw());
+            pickups.forEach(p => p.draw());
+            player.update(); player.draw();
+            if (frameCount % Math.max(15, 60 - Math.floor(kills/5)) === 0) spawnEnemy();
+            
+            // Firing logic
+            if (isMouseDown && frameCount % player.fireRate === 0) {
+                if(player.weapon === 'shotgun') {
+                    projectiles.push(new Projectile(player.x, player.y, player.angle - 0.15));
+                    projectiles.push(new Projectile(player.x, player.y, player.angle));
+                    projectiles.push(new Projectile(player.x, player.y, player.angle + 0.15));
+                } else {
+
+                    projectiles.push(new Projectile(player.x, player.y, player.angle));
+                }
+            }
+
+            projectiles.forEach((p, i) => {
+                p.update(); p.draw();
+                if (checkCollision(p.x, p.y, p.radius) || p.x<0 || p.x>canvas.width || p.y<0 || p.y>canvas.height) projectiles.splice(i, 1);
+            });
+            particles.forEach((p, i) => { if(p.alpha<=0) particles.splice(i,1); else { p.update(); p.draw(); }});
+            enemies.forEach((e, i) => {
+                e.update(); e.draw();
+                if (Math.hypot(player.x-e.x, player.y-e.y) < player.radius+e.radius) {
+                    if (player.hasShield && player.shieldReady) { player.shieldReady = false; createExplosion(e.x, e.y, '#2ecc71'); enemies.splice(i,1); }
+                    else endGame();
+                }
+                projectiles.forEach((p, pi) => {
+                    if (Math.hypot(p.x-e.x, p.y-e.y) < p.radius+e.radius) {
+                        createExplosion(e.x, e.y, '#c0392b'); money+=10; kills++; score+=10; player.gainXP(25);
+                        enemies.splice(i,1); projectiles.splice(pi,1); updateHUD();
+
+                    }
+                });
+            });
+        }
+    }
+
+    function toggleShop() { isShopOpen = !isShopOpen; shopOverlay.classList.toggle('hidden'); }
+    function buyUpgrade(t) {
+        if (t === 'speed' && money >= 250) { money -= 250; player.speed *= 1.15; showPowerToast("SPEED UP!"); }
+        else if (t === 'fire' && money >= 400) { money -= 400; player.fireRate = Math.max(4, player.fireRate - 2); showPowerToast("RAPID FIRE!"); }
+        else if (t === 'shield' && money >= 600) { if(player.hasShield) return; money -= 600; player.hasShield = true; player.shieldReady = true; showPowerToast("SHIELD!"); }
+        else { alert("Not enough cash!"); }
+        updateHUD();
+    }
+    function showPowerToast(t) { powerUpToast.innerText = t; powerUpToast.style.opacity = '1'; setTimeout(() => powerUpToast.style.opacity = '0', 1200); }
+    function startGame() { startScreen.classList.add('hidden'); gameOverScreen.classList.add('hidden'); hud.classList.remove('hidden'); shopBtn.classList.remove('hidden'); init(); animate(); }
+    function endGame() { isGameOver = true; cancelAnimationFrame(animationId); gameOverScreen.classList.remove('hidden'); shopBtn.classList.add('hidden'); finalStats.innerHTML = `Cash: $${money}<br>Score: ${score}<br>Level: ${player.level}`; }
+
+    window.addEventListener('keydown', (e) => { keys[e.key] = true; if(e.key.toLowerCase()==='p') toggleShop(); });
+
+    window.addEventListener('keyup', (e) => keys[e.key] = false);
+    window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener('mousedown', () => isMouseDown = true);
+    window.addEventListener('mouseup', () => isMouseDown = false);
+    window.addEventListener('resize', resize);
+
+    const joyArea = document.getElementById('joy-area'), joyKnob = document.getElementById('joy-knob');
+    function handleJoy(e) {
+        if (!joyActive) return;
+        const rect = joyArea.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2, centerY = rect.top + rect.height / 2;
+        const touch = e.touches ? e.touches[0] : e;
+        let dx = touch.clientX - centerX, dy = touch.clientY - centerY;
+        const dist = Math.min(60, Math.hypot(dx, dy)), angle = Math.atan2(dy, dx);
+        joyKnob.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`;
+        joyMove = { x: (Math.cos(angle)*dist)/60, y: (Math.sin(angle)*dist)/60 };
+    }
+    joyArea.addEventListener('touchstart', (e) => { joyActive = true; handleJoy(e); });
+    window.addEventListener('touchmove', handleJoy);
+
+    window.addEventListener('touchend', () => { joyActive = false; joyMove = {x:0,y:0}; joyKnob.style.transform = 'translate(0,0)'; });
+    document.getElementById('fire-btn').addEventListener('touchstart', (e) => { e.preventDefault(); isMouseDown = true; });
+    document.getElementById('fire-btn').addEventListener('touchend', () => isMouseDown = false);
+    init();
+</script>
+</body>
+</html>
+
+
